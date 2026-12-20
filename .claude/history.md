@@ -338,3 +338,50 @@ Experiments in `runs/experiments/` (interleaved A/B via `ab.sh`, report via
   elsewhere). Fixing the second needs a per-trial grasp measurement
   (position and rotation) from the wrist cameras; the refiner's
   grasp_update covers <= 6 mm and no rotation.
+
+## 2026-11-25: stack committed to main (f8ccdb5); presentations updated
+
+- Committed the stack (refiner servo, 800 N/m lateral, SC lip handling, SC
+  view-vote and high transit, return home; seat hold dropped) and
+  fast-forwarded main; pushed to origin. Next work on
+  `rmalhan/grasp_measure`.
+- Like-for-like study of the stack (`runs/analysis/stack_study.py`, output
+  `runs/analysis/stack/`): 7 full runs (E8 runs 1, 2, 4 and the four E9
+  runs; E8 run 3 left out for its setup failure), faults included as in
+  main's study. Mean 3292 (sd 272) vs main 2876 (sd 141, 20 runs).
+  Full insertion SFP 71.0% -> 87.4%, SC 47.1% -> 79.6%; contact off axis
+  SFP 1.31 -> 0.13 mm, SC 1.81 -> 0.23 mm (p90 4.19 -> 0.78); SC entered
+  given contact 74.8 -> 83.0%; points lost per run 873 -> 407 (largest now
+  the fault batch, 114). bench_01/03/09 0/20 -> 6/7; bench_02 still 0/7.
+- Decks updated (exec: progress, where, fixed, simfault, next; tech:
+  results, fixes, before/after scorecard, lossesnow, simfault, next; model:
+  refiner, refinerlive, gaps, future). Article (Claude Docs) updated with a
+  "From one score to ten links" section and exported to
+  `runs/exports/teaching_a_robot_to_plug_in_cables_article.pdf`.
+- LinkedIn cut v2 (`runs/videos/linkedin_v2/linkedin_story_v2.mp4`, 1:30,
+  `tooling/linkedin_v2.py`): bench_24_sfp (5 cards, board 128 deg, target
+  card hidden: predicted from the board, found at search viewpoint 1),
+  bench_09_sc (servo 1.7 mm / 2.8 deg -> 0.3 mm, lands on the rim, spiral
+  misses, 3 snags, lift and re-spiral, seated; 86.8), bench_17_sfp (servo
+  1.8 mm / 2.6 deg, 1.2 mm spiral). Live plug top-view path and wrist force
+  (ground truth for display only). Recorded with main f8ccdb5: 16 of 16
+  trials full insertions across two recordings (926 / 10, 550 / 6).
+
+## 2026-12-20: machine check after the move; handoff
+
+- The machine was moved. 5-minute stress test at 95%: 24 CPU cores (0 errors
+  in 5.4 M checked rounds), 23 GB RAM pattern-verified (0 errors), RTX 5090
+  bf16 matmuls and 27.6 GB VRAM verified (0 errors), peak 64 C, 129 TFLOPS
+  and 575 W alone; NVMe 8 GiB write 769 MB/s, read 5.4 GB/s, checksum match.
+- Handoff to another engineer's Claude on the same machine. `.claude/CLAUDE.md`
+  rewritten as the entry point (status, open problems, team rules, commands,
+  pitfalls); package README updated (policy stages, RefinerProbe, benchmark);
+  `runs/README.md` maps what is kept. `runs/` cleaned from 17 GB to 1 GB:
+  raw run logs, estimate logs and raw footage deleted; checkpoints, trial
+  files, reports, scripts and final media kept. New `runs/benchmark/run_full.sh`
+  (full benchmark, N runs); `run_parallel.sh` removed (one sim instance at a
+  time). Work continues on `main`; the empty `rmalhan/grasp_measure` branch
+  was deleted.
+- Final LinkedIn cut: `runs/videos/linkedin_v2/linkedin_short.mp4` (55 s,
+  `tooling/linkedin_v3.py`): title, three runs at 3.5-6x with speed badges,
+  "why it is hard", system and model slides, challenges-to-results summary.

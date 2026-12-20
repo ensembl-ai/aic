@@ -145,11 +145,12 @@ pixi run --locked ros2 topic echo /aic_perception/scene_estimate
 
 ### 6. Policies on AIC trials
 
-Two `aic_model` policies live in `aic_perception/policies/`:
+Three `aic_model` policies live in `aic_perception/policies/` (the staged engine behind them is `insertion.py`):
 
 | Policy | What it does |
 |---|---|
-| `PerceptionInsert` | Straight from the start pose to `coarse_height_m` above the perceived port, re-estimate there, down to `pre_contact_height_m`, closed-loop servo on the refiner (measuring only once the arm and plug are still), force baseline, guarded descent, spiral search under light force, force-limited push-in. Without a refiner checkpoint it re-estimates with the scene estimator instead. |
+| `PerceptionInsert` | The competition policy. Returns home first if the trial starts away from it; resolves the target (for SC, watches both ports from above the SC rail and votes); searches from extra viewpoints if the port is not seen; crosses to the port (SC high above the cards, then vertically down); re-estimates at `coarse_height_m`; descends to `pre_contact_height_m`; servos on the refiner in closed loop (measuring only once arm and plug are still, damped steps); takes a force baseline; descends with stiff lateral and compliant axial impedance; spirals under light force if it lands on the surface; presses to the seat, lifting slightly and retrying from the lip-free side when an SC plug jams on the port's internal lip. Without a refiner checkpoint it re-estimates with the scene estimator instead. |
+| `RefinerProbe` | Evaluation tool, not a competition policy: visits perturbed poses near the port and logs the refiner's live error against ground truth. |
 | `CalibratePlugGrasp` | Offline tool calibration (not a competition policy): measures the plug pose in the gripper from ground truth and writes `runs/calibration/plug_grasp.json`; copy it into `configs/infer.json` under `plug_grasp`. |
 
 **Competition honesty.** `PerceptionInsert` controls the robot only from what a submission receives: the task message, robot TF, the wrist wrench in the observation, `SceneEstimate`, CAD port depths, and the offline grasp calibration. They work with `ground_truth:=false`. With `ground_truth:=true` and `insertion.log_ground_truth`, they additionally log errors against ground truth for evaluation; nothing logged feeds back into control. The force baseline is averaged at the pre-contact pose because the sensor cannot be tared during evaluation, and `max_force_n` is validated to stay below the 20 N scoring limit.
@@ -187,6 +188,14 @@ PYTHONPATH=$PWD/aic_utils/aic_perception pixi run --locked ros2 run aic_model ai
 The `DISPLAY`, `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, and `/mnt/wslg` options give the container the WSLg display for RViz and the Gazebo GUI. Drop them and set `gazebo_gui:=false launch_rviz:=false` to run headless. In RViz, a TF display shows each perceived port as `aic_perception/<target id>` next to its ground truth frame.
 
 To run the evaluation trials instead, add `-v $PWD/aic_engine/config/eval_config.yaml:/eval_config.yaml:ro` to the `docker run` options and `aic_engine_config_file:=/eval_config.yaml` to its arguments; the image itself only ships `sample_config.yaml`.
+
+### 7. Benchmark
+
+A 40-trial benchmark of unseen boards (26 SFP, 14 SC, drawn from the training scene sampler with a fresh seed) is the
+yardstick for every policy change. It runs as four engine batches; one run of all four swings by about ±150 points, so
+versions are compared on averages of several runs or with an interleaved A/B on the trials that matter. The trial
+files, batch runners, A/B harness and analysis scripts live in `runs/benchmark`, `runs/experiments` and
+`runs/analysis` (see `.claude/CLAUDE.md` for the commands).
 
 ### Tests
 
